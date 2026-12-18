@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Loud Race — Controller</title>
+  <style>
+    body {
+      margin: 0; min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+      gap: 16px; padding: 24px; background: #0f131c; color: #fff; font-family: system-ui, sans-serif;
+    }
+    input, button {
+      font-size: 18px; padding: 16px; border-radius: 14px; border: 0;
+    }
+    input { background: #1d2433; color: #fff; }
+    button { background: #f5c451; color: #121212; font-weight: 800; cursor: pointer; }
+    .meter { height: 26px; background: #1d2433; border-radius: 999px; overflow: hidden; }
+    .meter > div { height: 100%; width: 0%; background: #ff5e5b; transition: width .08s; }
+    .status { font-size: 14px; opacity: .85; text-align: center; }
+  </style>
+</head>
+<body>
+  <h2 style="text-align:center;color:#f5c451;">LOUD RACE</h2>
+  <input id="nameInput" placeholder="Your name" maxlength="18" />
+  <button id="joinBtn">JOIN & ENABLE MIC</button>
+  <div class="meter"><div id="levelBar"></div></div>
+  <div class="status" id="status">Enter name and tap button</div>
+
+  <script>
+    const wsProto = location.protocol === "https:" ? "wss" : "ws";
+    const ws = new WebSocket(`${wsProto}://${location.host}`);
+    let playerId = localStorage.getItem("lr_id") || null;
+    let micActive = false;
+
+    document.getElementById("joinBtn").onclick = async () => {
+      const name = (document.getElementById("nameInput").value || "Guest").trim();
+      ws.send(JSON.stringify({ type: "join", name, playerId }));
+      if (micActive) return;
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        if (ctx.state === "suspended") await ctx.resume();
+
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        src.connect(analyser);
+
+        const buf = new Uint8Array(analyser.frequencyBinCount);
+        micActive = true;
+        document.getElementById("status").textContent = "MIC ON — SHOUT WHEN RACE STARTS!";
+
+        setInterval(() => {
+          analyser.getByteTimeDomainData(buf);
+          let sum = 0;
+          for (let i = 0; i < buf.length; i++) {
+            const v = (buf[i] - 128) / 128;
+            sum += v * v;
+          }
+          const rms = Math.min(1, Math.sqrt(sum / buf.length) * 3.2);
+          document.getElementById("levelBar").style.width = `${Math.round(rms * 100)}%`;
+          if (ws.readyState === 1) {
+            ws.send(JSON.stringify({ type: "voice", volume: rms }));
+          }
+        }, 90);
+      } catch (e) {
+        document.getElementById("status").textContent = "Mic denied. Check browser permissions.";
+      }
+    };
+
+    ws.onmessage = (ev) => {
+      const data = JSON.parse(ev.data);
+      if (data.type === "joined") {
+        playerId = data.playerId;
+        localStorage.setItem("lr_id", playerId);
+      }
+    };
+  </script>
+</body>
+</html>

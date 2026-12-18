@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ru" translate="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="google" content="notranslate" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Громкий забег — Экран</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0d12;
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+    #introLayer {
+      position: fixed; inset: 0; z-index: 30; background: #000;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #introVideo { width: 100%; height: 100%; object-fit: cover; }
+    #startBtn {
+      position: absolute; bottom: 48px; padding: 16px 46px; font-size: 24px;
+      font-weight: 800; border: 0; border-radius: 999px; cursor: pointer;
+      background: #f5c451; color: #141414;
+      box-shadow: 0 10px 30px rgba(0,0,0,.45);
+    }
+    #stage {
+      position: relative; width: 100%; height: 100%;
+      background: url("/fon.png") center / cover no-repeat;
+      display: none; flex-direction: column; padding: 14px 24px; gap: 12px;
+    }
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); pointer-events: none; z-index: 0; }
+    .topBar {
+      position: relative; z-index: 2; flex-shrink: 0;
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(12,15,22,.82); padding: 10px 18px; border-radius: 14px;
+      border: 1px solid rgba(245,196,81,.35); font-weight: 700;
+    }
+    .badge {
+      padding: 5px 14px; border-radius: 999px;
+      background: rgba(245,196,81,.2); color: #f5c451; font-size: 15px;
+    }
+    #arena {
+      position: relative; z-index: 2; flex: 1; min-height: 0;
+      background: rgba(10,13,20,.65); border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.16);
+      padding: 12px 18px; overflow: hidden;
+      display: grid; gap: 12px;
+    }
+    .colTrack {
+      position: relative; height: 100%; min-height: 0;
+      display: flex; flex-direction: column; justify-content: flex-start;
+      padding-left: 44px; padding-right: 54px;
+      border-radius: 12px; background: rgba(0,0,0,.25); overflow: hidden;
+    }
+    .startLine {
+      position: absolute; top: 0; bottom: 0; left: 42px; width: 4px;
+      background: #4cc9f0; box-shadow: 0 0 10px rgba(76,201,240,.8); z-index: 3;
+    }
+    .startLabel {
+      position: absolute; top: 4px; left: 4px; font-size: 10px; font-weight: 800;
+      color: #4cc9f0; letter-spacing: .5px; z-index: 4;
+    }
+    .finishLine {
+      position: absolute; top: 0; bottom: 0; right: 48px; width: 5px;
+      background: repeating-linear-gradient(
+        to bottom, #fff 0 8px, #111 8px 16px
+      );
+      z-index: 3;
+    }
+    .finishFlag {
+      position: absolute; top: 4px; right: 8px; font-size: 22px; z-index: 4;
+    }
+    .lane {
+      position: relative; width: 100%; flex-shrink: 0;
+      display: flex; align-items: center;
+      border-bottom: 1px dashed rgba(255,255,255,.18);
+    }
+    .lane:last-child { border-bottom: 0; }
+    .bar {
+      position: absolute; left: 0; top: 12%; bottom: 12%; width: 0%;
+      background: linear-gradient(90deg, rgba(245,196,81,.35), rgba(255,94,91,.85));
+      border-radius: 999px; transition: width .12s linear;
+    }
+    .runner {
+      position: absolute; top: 50%; transform: translate(-50%, -50%);
+      display: flex; align-items: center; gap: 4px;
+      transition: left .12s linear; z-index: 5; white-space: nowrap;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,.75));
+      pointer-events: none;
+    }
+    .runnerName {
+      font-weight: 800; color: #fff; text-shadow: 0 1px 4px #000;
+      background: rgba(0,0,0,.55); padding: 1px 6px; border-radius: 6px;
+    }
+    #bottomBar {
+      position: relative; z-index: 2; flex-shrink: 0;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      background: rgba(12,15,22,.88); padding: 12px 16px; border-radius: 16px;
+      border: 1px solid rgba(245,196,81,.35);
+    }
+    #bottomBar button {
+      padding: 12px 22px; border-radius: 12px; border: 1px solid rgba(255,255,255,.22);
+      background: rgba(25,30,42,.95); color: #fff; font-weight: 800; font-size: 16px; cursor: pointer;
+    }
+    #bottomBar button.primary { background: #f5c451; color: #121212; border-color: #f5c451; }
+    #bottomBar button.stop { background: #e63946; color: #fff; border-color: #e63946; }
+    #qrModal {
+      position: fixed; inset: 0; z-index: 40; display: none;
+      align-items: center; justify-content: center; flex-direction: column;
+      background: rgba(8,10,16,.95); gap: 20px; padding: 24px;
+    }
+    #qrModal img {
+      width: min(66vh, 70vw); height: min(66vh, 70vw);
+      background: #fff; padding: 18px; border-radius: 24px;
+    }
+    #qrModalUrl { font-size: 20px; color: #f5c451; font-weight: 700; word-break: break-all; text-align: center; }
+    #qrCloseBtn {
+      padding: 14px 42px; font-size: 22px; font-weight: 800;
+      border: 0; border-radius: 14px; background: #f5c451; color: #121212; cursor: pointer;
+    }
+    #winnerBanner {
+      position: fixed; inset: 0; z-index: 35; display: none;
+      align-items: center; justify-content: center; flex-direction: column;
+      background: rgba(0,0,0,.88); text-align: center; padding: 24px;
+    }
+    #winnerAvatar { font-size: 96px; margin-bottom: 12px; }
+    #winnerTitle { font-size: 28px; color: #fff; opacity: .85; margin-bottom: 8px; }
+    #winnerName { font-size: 58px; font-weight: 900; color: #f5c451; }
+    #winnerBtn {
+      margin-top: 28px; padding: 14px 36px; font-size: 20px; font-weight: 700;
+      border-radius: 12px; border: 0; background: #f5c451; color: #121212; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="introLayer">
+    <video id="introVideo" src="/intro.mp4" autoplay muted playsinline loop></video>
+    <button id="startBtn">НАЧАТЬ</button>
+  </div>
+
+  <div id="stage">
+    <div class="overlay"></div>
+
+    <div class="topBar">
+      <span class="badge" id="phaseTxt">ЛОББИ</span>
+      <span id="countTxt">Участников: 0</span>
+    </div>
+
+    <div id="arena"></div>
+
+    <div id="bottomBar">
+      <button class="primary" onclick="openQr()">QR-КОД</button>
+      <button onclick="cmd('to_lobby')">Лобби</button>
+      <button class="primary" onclick="cmd('start_race')">Начать гонку</button>
+      <button class="stop" onclick="cmd('stop_race')">Остановить гонку</button>
+      <button onclick="cmd('reset_all')">Сброс</button>
+    </div>
+  </div>
+
+  <div id="qrModal">
+    <div style="font-size:32px;font-weight:900;color:#fff;">НАВЕДИ КАМЕРУ И КРИЧИ!</div>
+    <img id="qrImg" alt="QR" />
+    <div id="qrModalUrl"></div>
+    <button id="qrCloseBtn" onclick="closeQr()">Назад</button>
+  </div>
+
+  <div id="winnerBanner">
+    <div id="winnerAvatar">🏆</div>
+    <div id="winnerTitle">ПОБЕДИТЕЛЬ ГОНКИ</div>
+    <div id="winnerName">—</div>
+    <button id="winnerBtn" onclick="cmd('to_lobby')">Вернуться в лобби</button>
+  </div>
+
+  <script>
+    const playUrl = `${location.origin}/play.html`;
+    document.getElementById("qrModalUrl").textContent = playUrl;
+    document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(playUrl)}`;
+
+    const wsProto = location.protocol === "https:" ? "wss" : "ws";
+    const ws = new WebSocket(`${wsProto}://${location.host}`);
+    ws.onopen = () => ws.send(JSON.stringify({ type: "host_hello" }));
+
+    function cmd(name) {
+      ws.send(JSON.stringify({ type: "host_cmd", cmd: name, durationMs: 60000 }));
+    }
+
+    function openQr() {
+      document.getElementById("qrModal").style.display = "flex";
+    }
+
+    function closeQr() {
+      document.getElementById("qrModal").style.display = "none";
+    }
+
+    document.getElementById("startBtn").onclick = () => {
+      document.getElementById("introLayer").style.display = "none";
+      document.getElementById("stage").style.display = "flex";
+      cmd("to_lobby");
+    };
+
+    const phaseNames = {
+      intro: "ИНТРО",
+      lobby: "ЛОББИ",
+      race: "ГОНКА ИДЁТ",
+      finished: "ФИНИШ"
+    };
+
+    function calcCols(count) {
+      if (count <= 14) return 1;
+      if (count <= 40) return 2;
+      if (count <= 110) return 3;
+      if (count <= 200) return 4;
+      return 5;
+    }
+
+    ws.onmessage = (ev) => {
+      const data = JSON.parse(ev.data);
+      if (data.type !== "state") return;
+
+      document.getElementById("phaseTxt").textContent = phaseNames[data.phase] || data.phase;
+      document.getElementById("countTxt").textContent = `Участников: ${data.playersCount}`;
+
+      const arena = document.getElementById("arena");
+      const players = data.players || [];
+      const count = players.length;
+
+      if (count === 0) {
+        arena.style.gridTemplateColumns = "1fr";
+        arena.innerHTML = `
+          <div class="colTrack" style="justify-content:center;align-items:center;">
+            <div class="startLabel">СТАРТ</div>
+            <div class="startLine"></div>
+            <div class="finishLine"></div>
+            <div class="finishFlag">🏁</div>
+            <div style="font-size:24px;font-weight:800;opacity:.85;">Нажми «QR-КОД» внизу, чтобы гости зашли</div>
+          </div>
+        `;
+      } else {
+        const cols = calcCols(count);
+        arena.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+
+        const perCol = Math.ceil(count / cols);
+        const arenaH = Math.max(240, arena.clientHeight - 24);
+        const laneH = Math.max(10, Math.min(86, Math.floor(arenaH / perCol)));
+        const emojiSize = Math.max(12, Math.min(44, Math.floor(laneH * 0.72)));
+        const nameSize = Math.max(9, Math.min(16, Math.floor(laneH * 0.34)));
+        const showName = laneH >= 22;
+
+        const chunks = [];
+        for (let c = 0; c < cols; c++) {
+          const slice = players.slice(c * perCol, (c + 1) * perCol);
+          if (!slice.length) continue;
+
+          const lanesHtml = slice.map((p) => {
+            const pct = Math.min(100, Math.max(0, p.progress));
+            return `
+              <div class="lane" style="height:${laneH}px;">
+                <div class="bar" style="width:${pct}%;"></div>
+                <div class="runner" style="left:${pct}%;font-size:${emojiSize}px;">
+                  <span>${p.avatar || "🐴"}</span>
+                  ${showName ? `<span class="runnerName" style="font-size:${nameSize}px;">${escapeHtml(p.name)}</span>` : ""}
+                </div>
+              </div>
+            `;
+          }).join("");
+
+          chunks.push(`
+            <div class="colTrack">
+              <div class="startLabel">СТАРТ</div>
+              <div class="startLine"></div>
+              <div class="finishLine"></div>
+              <div class="finishFlag">🏁</div>
+              ${lanesHtml}
+            </div>
+          `);
+        }
+        arena.innerHTML = chunks.join("");
+      }
+
+      const banner = document.getElementById("winnerBanner");
+      if (data.phase === "finished") {
+        const w = players.find((x) => x.id === data.winnerId) || players[0];
+        document.getElementById("winnerAvatar").textContent = w ? (w.avatar || "🏆") : "🏆";
+        document.getElementById("winnerName").textContent = w ? w.name : "НЕТ УЧАСТНИКОВ";
+        banner.style.display = "flex";
+      } else {
+        banner.style.display = "none";
+      }
+    };
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+  </script>
+</body>
+</html>
