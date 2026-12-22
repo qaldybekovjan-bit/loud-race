@@ -34,20 +34,31 @@
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); pointer-events: none; z-index: 0; }
     .topBar {
       position: relative; z-index: 2; flex-shrink: 0;
-      display: flex; justify-content: space-between; align-items: center;
-      background: rgba(12,15,22,.82); padding: 10px 18px; border-radius: 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      background: rgba(12,15,22,.85); padding: 10px 18px; border-radius: 14px;
       border: 1px solid rgba(245,196,81,.35); font-weight: 700;
     }
     .badge {
       padding: 5px 14px; border-radius: 999px;
       background: rgba(245,196,81,.2); color: #f5c451; font-size: 15px;
     }
-    #arena {
+    .timerBox {
+      padding: 5px 14px; border-radius: 999px;
+      background: rgba(230,57,70,.22); color: #ffd166; font-size: 16px; font-variant-numeric: tabular-nums;
+    }
+    #arenaWrap {
       position: relative; z-index: 2; flex: 1; min-height: 0;
+    }
+    #arena {
+      position: relative; width: 100%; height: 100%;
       background: rgba(10,13,20,.65); border-radius: 18px;
       border: 1px solid rgba(255,255,255,.16);
       padding: 12px 18px; overflow: hidden;
       display: grid; gap: 12px;
+    }
+    #fxCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 6;
     }
     .colTrack {
       position: relative; height: 100%; min-height: 0;
@@ -65,9 +76,7 @@
     }
     .finishLine {
       position: absolute; top: 0; bottom: 0; right: 48px; width: 5px;
-      background: repeating-linear-gradient(
-        to bottom, #fff 0 8px, #111 8px 16px
-      );
+      background: repeating-linear-gradient(to bottom, #fff 0 8px, #111 8px 16px);
       z-index: 3;
     }
     .finishFlag {
@@ -80,57 +89,102 @@
     }
     .lane:last-child { border-bottom: 0; }
     .bar {
-      position: absolute; left: 0; top: 12%; bottom: 12%; width: 0%;
-      background: linear-gradient(90deg, rgba(245,196,81,.35), rgba(255,94,91,.85));
-      border-radius: 999px; transition: width .12s linear;
+      position: absolute; left: 0; top: 14%; bottom: 14%; width: 0%;
+      border-radius: 999px; transition: width .12s linear; opacity: .45;
     }
     .runner {
       position: absolute; top: 50%; transform: translate(-50%, -50%);
-      display: flex; align-items: center; gap: 4px;
+      display: flex; align-items: center; gap: 5px;
       transition: left .12s linear; z-index: 5; white-space: nowrap;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,.75));
+      filter: drop-shadow(0 2px 5px rgba(0,0,0,.85));
       pointer-events: none;
     }
     .runnerName {
       font-weight: 800; color: #fff; text-shadow: 0 1px 4px #000;
-      background: rgba(0,0,0,.55); padding: 1px 6px; border-radius: 6px;
+      background: rgba(0,0,0,.62); padding: 1px 6px; border-radius: 6px;
     }
     #bottomBar {
       position: relative; z-index: 2; flex-shrink: 0;
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px;
       background: rgba(12,15,22,.88); padding: 12px 16px; border-radius: 16px;
       border: 1px solid rgba(245,196,81,.35);
     }
-    #bottomBar button {
-      padding: 12px 22px; border-radius: 12px; border: 1px solid rgba(255,255,255,.22);
-      background: rgba(25,30,42,.95); color: #fff; font-weight: 800; font-size: 16px; cursor: pointer;
+    #bottomBar select, #bottomBar button {
+      padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,.22);
+      background: rgba(25,30,42,.95); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer;
     }
     #bottomBar button.primary { background: #f5c451; color: #121212; border-color: #f5c451; }
     #bottomBar button.stop { background: #e63946; color: #fff; border-color: #e63946; }
+
+    /* Большой QR + резкий поток имён по краям */
     #qrModal {
       position: fixed; inset: 0; z-index: 40; display: none;
       align-items: center; justify-content: center; flex-direction: column;
-      background: rgba(8,10,16,.95); gap: 20px; padding: 24px;
+      background: rgba(8,10,16,.95); gap: 18px; padding: 24px; overflow: hidden;
     }
     #qrModal img {
-      width: min(66vh, 70vw); height: min(66vh, 70vw);
-      background: #fff; padding: 18px; border-radius: 24px;
+      position: relative; z-index: 2;
+      width: min(56vh, 62vw); height: min(56vh, 62vw);
+      background: #fff; padding: 16px; border-radius: 24px;
     }
-    #qrModalUrl { font-size: 20px; color: #f5c451; font-weight: 700; word-break: break-all; text-align: center; }
+    #qrModalUrl { position: relative; z-index: 2; font-size: 19px; color: #f5c451; font-weight: 700; text-align: center; }
     #qrCloseBtn {
+      position: relative; z-index: 2;
       padding: 14px 42px; font-size: 22px; font-weight: 800;
       border: 0; border-radius: 14px; background: #f5c451; color: #121212; cursor: pointer;
     }
+    .edgeFeed {
+      position: fixed; top: 24px; bottom: 24px; width: 24vw; max-width: 340px;
+      display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+      pointer-events: none; z-index: 1;
+    }
+    #edgeLeft { left: 18px; align-items: flex-start; }
+    #edgeRight { right: 18px; align-items: flex-end; }
+    .joinPop {
+      padding: 10px 16px; border-radius: 14px; font-weight: 900; font-size: 18px;
+      background: rgba(18,22,34,.92); border: 2px solid #f5c451;
+      color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.55);
+      animation: snapPop .18s cubic-bezier(.16,1.35,.3,1) both;
+      white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+    }
+    @keyframes snapPop {
+      0% { transform: scale(1.28) translateY(-10px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    /* Пьедестал 1-2-3 */
     #winnerBanner {
       position: fixed; inset: 0; z-index: 35; display: none;
       align-items: center; justify-content: center; flex-direction: column;
-      background: rgba(0,0,0,.88); text-align: center; padding: 24px;
+      background: rgba(6,8,14,.92); text-align: center; padding: 24px; gap: 22px;
     }
-    #winnerAvatar { font-size: 96px; margin-bottom: 12px; }
-    #winnerTitle { font-size: 28px; color: #fff; opacity: .85; margin-bottom: 8px; }
-    #winnerName { font-size: 58px; font-weight: 900; color: #f5c451; }
+    #winnerTitle { font-size: 38px; font-weight: 900; color: #f5c451; letter-spacing: 1px; }
+    .podiumWrap {
+      display: flex; align-items: flex-end; justify-content: center; gap: 18px;
+      width: min(980px, 95vw);
+    }
+    .pedestal {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .pedAvatar {
+      filter: drop-shadow(0 8px 18px rgba(0,0,0,.7));
+    }
+    .pedName {
+      font-size: 22px; font-weight: 900; color: #fff;
+      max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .pedBlock {
+      width: 100%; border-radius: 18px 18px 0 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 900; color: #121212; border: 2px solid rgba(255,255,255,.35);
+    }
+    .p1 .pedBlock { height: 220px; background: linear-gradient(180deg, #ffe07d, #d49b1a); }
+    .p2 .pedBlock { height: 165px; background: linear-gradient(180deg, #eef2f7, #9aa5b4); }
+    .p3 .pedBlock { height: 130px; background: linear-gradient(180deg, #f2a679, #a65329); }
+    .pedPlace { font-size: 46px; line-height: 1; }
+    .pedLabel { font-size: 16px; text-transform: uppercase; letter-spacing: 1px; }
     #winnerBtn {
-      margin-top: 28px; padding: 14px 36px; font-size: 20px; font-weight: 700;
+      padding: 14px 36px; font-size: 20px; font-weight: 800;
       border-radius: 12px; border: 0; background: #f5c451; color: #121212; cursor: pointer;
     }
   </style>
@@ -146,31 +200,44 @@
 
     <div class="topBar">
       <span class="badge" id="phaseTxt">ЛОББИ</span>
-      <span id="countTxt">Участников: 0</span>
+      <span class="timerBox" id="timerTxt">01:00</span>
+      <span id="countTxt">Участников: 0 / 500</span>
     </div>
 
-    <div id="arena"></div>
+    <div id="arenaWrap">
+      <div id="arena"></div>
+      <canvas id="fxCanvas"></canvas>
+    </div>
 
     <div id="bottomBar">
       <button class="primary" onclick="openQr()">QR-КОД</button>
+      <select id="durationSelect" onchange="syncDuration()">
+        <option value="20000">20 сек</option>
+        <option value="30000">30 сек</option>
+        <option value="45000">45 сек</option>
+        <option value="60000" selected>60 сек</option>
+        <option value="90000">90 сек</option>
+        <option value="120000">120 сек</option>
+      </select>
       <button onclick="cmd('to_lobby')">Лобби</button>
       <button class="primary" onclick="cmd('start_race')">Начать гонку</button>
-      <button class="stop" onclick="cmd('stop_race')">Остановить гонку</button>
+      <button class="stop" onclick="cmd('stop_race')">Завершить гонку</button>
       <button onclick="cmd('reset_all')">Сброс</button>
     </div>
   </div>
 
   <div id="qrModal">
-    <div style="font-size:32px;font-weight:900;color:#fff;">НАВЕДИ КАМЕРУ И КРИЧИ!</div>
+    <div class="edgeFeed" id="edgeLeft"></div>
+    <div class="edgeFeed" id="edgeRight"></div>
+    <div style="position:relative;z-index:2;font-size:32px;font-weight:900;color:#fff;">НАВЕДИ КАМЕРУ И КРИЧИ!</div>
     <img id="qrImg" alt="QR" />
     <div id="qrModalUrl"></div>
     <button id="qrCloseBtn" onclick="closeQr()">Назад</button>
   </div>
 
   <div id="winnerBanner">
-    <div id="winnerAvatar">🏆</div>
-    <div id="winnerTitle">ПОБЕДИТЕЛЬ ГОНКИ</div>
-    <div id="winnerName">—</div>
+    <div id="winnerTitle">ПЬЕДЕСТАЛ ПОЧЁТА</div>
+    <div class="podiumWrap" id="podiumWrap"></div>
     <button id="winnerBtn" onclick="cmd('to_lobby')">Вернуться в лобби</button>
   </div>
 
@@ -183,12 +250,23 @@
     const ws = new WebSocket(`${wsProto}://${location.host}`);
     ws.onopen = () => ws.send(JSON.stringify({ type: "host_hello" }));
 
+    let latestState = null;
+
+    function getDurationMs() {
+      return Number(document.getElementById("durationSelect").value) || 60000;
+    }
+
+    function syncDuration() {
+      ws.send(JSON.stringify({ type: "host_cmd", cmd: "set_duration", durationMs: getDurationMs() }));
+    }
+
     function cmd(name) {
-      ws.send(JSON.stringify({ type: "host_cmd", cmd: name, durationMs: 60000 }));
+      ws.send(JSON.stringify({ type: "host_cmd", cmd: name, durationMs: getDurationMs() }));
     }
 
     function openQr() {
       document.getElementById("qrModal").style.display = "flex";
+      if (latestState) renderEdgeJoins(latestState.recentJoins || []);
     }
 
     function closeQr() {
@@ -201,6 +279,32 @@
       cmd("to_lobby");
     };
 
+    function sleighSvg(hue = 0, width = 56) {
+      const h = Number(hue) || 0;
+      const height = Math.round(width * 0.56);
+      return `
+        <svg width="${width}" height="${height}" viewBox="0 0 110 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Олень -->
+          <path d="M84 36 L98 31 L104 37 L96 42 L86 43 Z" fill="#8d5524"/>
+          <path d="M98 31 L101 22 M101 25 L106 23 M99 24 L95 21" stroke="#f5d0a9" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="104" cy="36" r="3" fill="#ff3b30"/>
+          <line x1="87" y1="42" x2="85" y2="54" stroke="#6e3f19" stroke-width="3" stroke-linecap="round"/>
+          <line x1="95" y1="42" x2="98" y2="54" stroke="#6e3f19" stroke-width="3" stroke-linecap="round"/>
+          <!-- Поводья -->
+          <line x1="56" y1="36" x2="96" y2="34" stroke="#ffd166" stroke-width="1.8" stroke-dasharray="3 2"/>
+          <!-- Полозья -->
+          <path d="M6 53 H64 C70 53 74 49 74 44" stroke="#ffe07d" stroke-width="3.5" stroke-linecap="round"/>
+          <!-- Сани -->
+          <path d="M10 34 H62 L55 49 H18 C13 49 10 43 10 34 Z" fill="hsl(${h}, 85%, 48%)" stroke="#fff" stroke-width="2"/>
+          <!-- Дед Мороз -->
+          <circle cx="37" cy="24" r="7.5" fill="#ffd9c0"/>
+          <path d="M28 21 L38 9 L47 21 Z" fill="hsl(${h}, 90%, 42%)"/>
+          <circle cx="38" cy="9" r="3" fill="#fff"/>
+          <path d="M30 27 Q37 36 44 27 Z" fill="#fff"/>
+        </svg>
+      `;
+    }
+
     const phaseNames = {
       intro: "ИНТРО",
       lobby: "ЛОББИ",
@@ -209,19 +313,171 @@
     };
 
     function calcCols(count) {
-      if (count <= 14) return 1;
-      if (count <= 40) return 2;
-      if (count <= 110) return 3;
-      if (count <= 200) return 4;
-      return 5;
+      if (count <= 12) return 1;
+      if (count <= 36) return 2;
+      if (count <= 90) return 3;
+      if (count <= 180) return 4;
+      if (count <= 320) return 6;
+      return 8;
     }
+
+    function fmtTime(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const m = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const s = String(totalSec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function renderEdgeJoins(joins) {
+      const left = document.getElementById("edgeLeft");
+      const right = document.getElementById("edgeRight");
+      const slice = joins.slice(-12);
+      const leftHtml = [];
+      const rightHtml = [];
+      slice.forEach((j, idx) => {
+        const card = `<div class="joinPop" style="border-color:hsl(${j.hue},85%,55%);">+ ${escapeHtml(j.name)}</div>`;
+        if (idx % 2 === 0) leftHtml.push(card);
+        else rightHtml.push(card);
+      });
+      left.innerHTML = leftHtml.join("");
+      right.innerHTML = rightHtml.join("");
+    }
+
+    function renderPodium(players, winnerId) {
+      const wrap = document.getElementById("podiumWrap");
+      const ordered = players.slice();
+      if (winnerId) {
+        const wIdx = ordered.findIndex((p) => p.id === winnerId);
+        if (wIdx > 0) {
+          const [w] = ordered.splice(wIdx, 1);
+          ordered.unshift(w);
+        }
+      }
+      const p1 = ordered[0] || { name: "—", hue: 45 };
+      const p2 = ordered[1] || { name: "—", hue: 200 };
+      const p3 = ordered[2] || { name: "—", hue: 20 };
+
+      const slots = [
+        { cls: "p2", place: "2", label: "Второе место", player: p2, size: 74 },
+        { cls: "p1", place: "1", label: "Первое место", player: p1, size: 96 },
+        { cls: "p3", place: "3", label: "Третье место", player: p3, size: 68 },
+      ];
+
+      wrap.innerHTML = slots.map((s) => `
+        <div class="pedestal ${s.cls}">
+          <div class="pedAvatar">${sleighSvg(s.player.hue, s.size)}</div>
+          <div class="pedName">${escapeHtml(s.player.name)}</div>
+          <div class="pedBlock">
+            <div class="pedPlace">${s.place}</div>
+            <div class="pedLabel">${s.label}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // Canvas-шлейф: пурга + огненные искры за санями
+    const fxCanvas = document.getElementById("fxCanvas");
+    const fxCtx = fxCanvas.getContext("2d");
+    let particles = [];
+
+    function resizeFx() {
+      const wrap = document.getElementById("arenaWrap");
+      fxCanvas.width = wrap.clientWidth;
+      fxCanvas.height = wrap.clientHeight;
+    }
+    window.addEventListener("resize", resizeFx);
+    resizeFx();
+
+    function spawnTrails(runners, isRace) {
+      const wrapRect = document.getElementById("arenaWrap").getBoundingClientRect();
+      runners.forEach((el) => {
+        const vol = Number(el.dataset.vol || 0);
+        const hue = Number(el.dataset.hue || 30);
+        if (!isRace && vol < 0.1) return;
+        const r = el.getBoundingClientRect();
+        const x = r.left - wrapRect.left + 8;
+        const y = r.top - wrapRect.top + r.height * 0.5;
+        const count = Math.min(4, 1 + Math.floor(vol * 3.5));
+
+        for (let i = 0; i < count; i++) {
+          const isFire = vol > 0.35 && Math.random() < 0.65;
+          particles.push({
+            x,
+            y: y + (Math.random() - 0.5) * 14,
+            vx: -(1.8 + Math.random() * 4.5 + vol * 4),
+            vy: (Math.random() - 0.5) * 2.2,
+            life: 1,
+            decay: 0.03 + Math.random() * 0.035,
+            size: isFire ? 2.5 + Math.random() * 3.5 : 2 + Math.random() * 4,
+            isFire,
+            hue,
+          });
+        }
+      });
+    }
+
+    function tickFx() {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+      // Лёгкая пурга на фоне арены
+      if (particles.length < 700) {
+        particles.push({
+          x: Math.random() * fxCanvas.width,
+          y: -6,
+          vx: -1.4 - Math.random() * 1.5,
+          vy: 1.6 + Math.random() * 2.2,
+          life: 0.7,
+          decay: 0.004,
+          size: 1.4 + Math.random() * 2.2,
+          isFire: false,
+          hue: 200,
+          snow: true,
+        });
+      }
+
+      const next = [];
+      for (const pt of particles) {
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life -= pt.decay;
+        if (pt.life <= 0) continue;
+
+        fxCtx.globalAlpha = Math.max(0, pt.life);
+        if (pt.isFire) {
+          fxCtx.fillStyle = `hsl(${Math.max(5, Math.min(55, pt.hue))}, 100%, 58%)`;
+        } else {
+          fxCtx.fillStyle = "#ffffff";
+        }
+        fxCtx.beginPath();
+        fxCtx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        fxCtx.fill();
+        next.push(pt);
+      }
+      fxCtx.globalAlpha = 1;
+      particles = next;
+      requestAnimationFrame(tickFx);
+    }
+    requestAnimationFrame(tickFx);
 
     ws.onmessage = (ev) => {
       const data = JSON.parse(ev.data);
       if (data.type !== "state") return;
+      latestState = data;
 
       document.getElementById("phaseTxt").textContent = phaseNames[data.phase] || data.phase;
-      document.getElementById("countTxt").textContent = `Участников: ${data.playersCount}`;
+      document.getElementById("countTxt").textContent =
+        `Участников: ${data.playersCount} / ${data.maxPlayers || 500}`;
+      document.getElementById("timerTxt").textContent =
+        data.phase === "race" ? fmtTime(data.remainingMs) : fmtTime(data.durationMs);
+
+      const sel = document.getElementById("durationSelect");
+      if (document.activeElement !== sel && data.durationMs) {
+        sel.value = String(data.durationMs);
+      }
+
+      if (document.getElementById("qrModal").style.display === "flex") {
+        renderEdgeJoins(data.recentJoins || []);
+      }
 
       const arena = document.getElementById("arena");
       const players = data.players || [];
@@ -244,9 +500,9 @@
 
         const perCol = Math.ceil(count / cols);
         const arenaH = Math.max(240, arena.clientHeight - 24);
-        const laneH = Math.max(10, Math.min(86, Math.floor(arenaH / perCol)));
-        const emojiSize = Math.max(12, Math.min(44, Math.floor(laneH * 0.72)));
-        const nameSize = Math.max(9, Math.min(16, Math.floor(laneH * 0.34)));
+        const laneH = Math.max(10, Math.min(82, Math.floor(arenaH / perCol)));
+        const sleighW = Math.max(26, Math.min(68, Math.floor(laneH * 1.15)));
+        const nameSize = Math.max(9, Math.min(15, Math.floor(laneH * 0.34)));
         const showName = laneH >= 22;
 
         const chunks = [];
@@ -256,11 +512,12 @@
 
           const lanesHtml = slice.map((p) => {
             const pct = Math.min(100, Math.max(0, p.progress));
+            const hue = p.hue ?? 0;
             return `
               <div class="lane" style="height:${laneH}px;">
-                <div class="bar" style="width:${pct}%;"></div>
-                <div class="runner" style="left:${pct}%;font-size:${emojiSize}px;">
-                  <span>${p.avatar || "🐴"}</span>
+                <div class="bar" style="width:${pct}%;background:linear-gradient(90deg, hsla(${hue},90%,55%,.25), hsla(${hue},95%,55%,.85));"></div>
+                <div class="runner" data-vol="${p.volume || 0}" data-hue="${hue}" style="left:${pct}%;">
+                  ${sleighSvg(hue, sleighW)}
                   ${showName ? `<span class="runnerName" style="font-size:${nameSize}px;">${escapeHtml(p.name)}</span>` : ""}
                 </div>
               </div>
@@ -278,13 +535,12 @@
           `);
         }
         arena.innerHTML = chunks.join("");
+        spawnTrails(arena.querySelectorAll(".runner"), data.phase === "race");
       }
 
       const banner = document.getElementById("winnerBanner");
       if (data.phase === "finished") {
-        const w = players.find((x) => x.id === data.winnerId) || players[0];
-        document.getElementById("winnerAvatar").textContent = w ? (w.avatar || "🏆") : "🏆";
-        document.getElementById("winnerName").textContent = w ? w.name : "НЕТ УЧАСТНИКОВ";
+        renderPodium(players, data.winnerId);
         banner.style.display = "flex";
       } else {
         banner.style.display = "none";
@@ -292,7 +548,7 @@
     };
 
     function escapeHtml(s) {
-      return s.replace(/[&<>"']/g, (c) => ({
+      return String(s).replace(/[&<>"']/g, (c) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
     }

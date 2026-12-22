@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>Loud Race — Controller</title>
+  <title>Громкий забег — Пульт</title>
   <style>
     body {
       margin: 0; min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
       gap: 16px; padding: 24px; background: #0f131c; color: #fff; font-family: system-ui, sans-serif;
+      box-sizing: border-box;
     }
     input, button {
       font-size: 18px; padding: 16px; border-radius: 14px; border: 0;
@@ -15,16 +16,18 @@
     input { background: #1d2433; color: #fff; }
     button { background: #f5c451; color: #121212; font-weight: 800; cursor: pointer; }
     .meter { height: 26px; background: #1d2433; border-radius: 999px; overflow: hidden; }
-    .meter > div { height: 100%; width: 0%; background: #ff5e5b; transition: width .08s; }
-    .status { font-size: 14px; opacity: .85; text-align: center; }
+    .meter > div { height: 100%; width: 0%; background: linear-gradient(90deg, #f5c451, #ff4d4d); transition: width .08s; }
+    .status { font-size: 14px; opacity: .9; text-align: center; }
+    .card { text-align: center; font-size: 15px; color: #f5c451; min-height: 22px; }
   </style>
 </head>
 <body>
-  <h2 style="text-align:center;color:#f5c451;">LOUD RACE</h2>
-  <input id="nameInput" placeholder="Your name" maxlength="18" />
-  <button id="joinBtn">JOIN & ENABLE MIC</button>
+  <h2 style="text-align:center;color:#f5c451;margin:0;">ГРОМКИЙ ЗАБЕГ</h2>
+  <input id="nameInput" placeholder="Ваше имя" maxlength="18" />
+  <button id="joinBtn">ВОЙТИ И ВКЛЮЧИТЬ МИКРОФОН</button>
+  <div class="card" id="playerBadge"></div>
   <div class="meter"><div id="levelBar"></div></div>
-  <div class="status" id="status">Enter name and tap button</div>
+  <div class="status" id="status">Введите имя и нажмите кнопку</div>
 
   <script>
     const wsProto = location.protocol === "https:" ? "wss" : "ws";
@@ -33,8 +36,10 @@
     let micActive = false;
 
     document.getElementById("joinBtn").onclick = async () => {
-      const name = (document.getElementById("nameInput").value || "Guest").trim();
-      ws.send(JSON.stringify({ type: "join", name, playerId }));
+      const name = (document.getElementById("nameInput").value || "Гость").trim();
+      if (ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: "join", name, playerId }));
+      }
       if (micActive) return;
 
       try {
@@ -50,7 +55,7 @@
 
         const buf = new Uint8Array(analyser.frequencyBinCount);
         micActive = true;
-        document.getElementById("status").textContent = "MIC ON — SHOUT WHEN RACE STARTS!";
+        document.getElementById("status").textContent = "МИКРОФОН ВКЛЮЧЁН — КРИЧИТЕ НА СТАРТЕ!";
 
         setInterval(() => {
           analyser.getByteTimeDomainData(buf);
@@ -66,7 +71,7 @@
           }
         }, 90);
       } catch (e) {
-        document.getElementById("status").textContent = "Mic denied. Check browser permissions.";
+        document.getElementById("status").textContent = "Нет доступа к микрофону. Проверьте разрешения браузера.";
       }
     };
 
@@ -75,6 +80,10 @@
       if (data.type === "joined") {
         playerId = data.playerId;
         localStorage.setItem("lr_id", playerId);
+        document.getElementById("playerBadge").textContent =
+          `Вы в гонке! №${data.badgeNum} • Цвет саней: HSL(${data.hue}°)`;
+      } else if (data.type === "full") {
+        document.getElementById("status").textContent = `Места закончились (лимит ${data.maxPlayers} игроков).`;
       }
     };
   </script>
